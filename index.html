@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maya Okonkwo — Visual Designer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,400..700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root{
+    --bg: #14121A;
+    --bg-soft: #1C1926;
+    --ink: #F3F0FF;
+    --muted: #B7B3CC;
+    --lime: #D4FF4F;
+    --pink: #FF3B81;
+    --line: rgba(243,240,255,0.18);
+    --glass: rgba(243,240,255,0.045);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;background:var(--bg);}
+  body{
+    background:transparent;
+    color:var(--ink);
+    font-family:'Space Grotesk',sans-serif;
+    overflow-x:hidden;
+  }
+  /* keep every real section above the fixed 3D layer */
+  body > *{position:relative;z-index:1;}
+  body > .bg-3d{position:fixed;z-index:0;}
+
+  ::selection{background:var(--lime);color:#14121A;}
+  a{color:inherit;text-decoration:none;}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:0 32px;}
+
+  /* CENTER 3D BACKGROUND */
+  .bg-3d{
+    top:0;left:0;
+    width:100vw;height:100vh;
+    pointer-events:none;
+  }
+  .bg-3d canvas{width:100%!important;height:100%!important;display:block;}
+
+  /* NAV */
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:24px 32px;
+    mix-blend-mode:difference;
+  }
+  .nav-mark{font-family:'JetBrains Mono';font-size:13px;letter-spacing:0.05em;}
+  .nav-links{display:flex;gap:28px;font-size:13px;font-weight:500;}
+  .nav-links a{opacity:0.8;transition:opacity .2s;}
+  .nav-links a:hover{opacity:1;}
+
+  /* HERO */
+  .hero{
+    min-height:100vh;
+    display:flex;flex-direction:column;justify-content:center;
+    padding-top:80px;
+  }
+  .hero-eyebrow{
+    font-family:'JetBrains Mono';
+    font-size:12px;letter-spacing:0.1em;text-transform:uppercase;
+    color:var(--lime);margin-bottom:22px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .hero-eyebrow::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--lime);display:inline-block;animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+  .hero h1{
+    font-family:'Fraunces',serif;
+    font-weight:400;
+    font-style:italic;
+    font-size:clamp(52px,10vw,132px);
+    line-height:0.92;
+    letter-spacing:-0.01em;
+    text-shadow:0 2px 40px rgba(20,18,26,0.6);
+  }
+  .hero h1 span{
+    font-style:normal;
+    font-weight:600;
+    color:var(--muted);
+  }
+  .hero-sub{
+    margin-top:26px;
+    max-width:520px;
+    font-size:18px;
+    line-height:1.55;
+    color:var(--muted);
+  }
+  .hero-sub b{color:var(--ink);font-weight:600;}
+
+  .hero-cta{
+    margin-top:38px;
+    display:inline-flex;align-items:center;gap:12px;
+    font-size:14px;font-weight:600;
+    padding:14px 22px;
+    border:1px solid var(--line);
+    border-radius:100px;
+    width:fit-content;
+    background:var(--glass);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    transition:all .25s ease;
+  }
+  .hero-cta:hover{background:var(--lime);color:#14121A;border-color:var(--lime);transform:translateY(-2px);}
+
+  /* MARQUEE */
+  .marquee{
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+    padding:18px 0;
+    overflow:hidden;
+    white-space:nowrap;
+    margin-top:90px;
+    background:var(--glass);
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+  }
+  .marquee-track{
+    display:inline-flex;
+    animation:scroll 26s linear infinite;
+  }
+  .marquee-track span{
+    font-family:'JetBrains Mono';
+    font-size:14px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    padding:0 28px;
+    color:var(--muted);
+    display:flex;align-items:center;gap:28px;
+  }
+  .marquee-track span::after{content:'✺';color:var(--pink);}
+  @keyframes scroll{
+    0%{transform:translateX(0);}
+    100%{transform:translateX(-50%);}
+  }
+
+  /* SECTION LABEL */
+  .section{padding:130px 0;}
+  .section-label{
+    font-family:'JetBrains Mono';
+    font-size:12px;letter-spacing:0.1em;text-transform:uppercase;
+    color:var(--pink);
+    margin-bottom:14px;
+  }
+  .section-title{
+    font-family:'Fraunces',serif;
+    font-style:italic;
+    font-weight:400;
+    font-size:clamp(32px,4.5vw,52px);
+    margin-bottom:60px;
+    max-width:640px;
+  }
+
+  /* WORK GRID */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:28px;
+  }
+  .card{
+    position:relative;
+    border-radius:18px;
+    padding:34px;
+    min-height:340px;
+    display:flex;flex-direction:column;justify-content:flex-end;
+    overflow:hidden;
+    transition:transform .35s cubic-bezier(.2,.8,.2,1), background .3s;
+    cursor:pointer;
+    border:1px solid var(--line);
+    background:var(--glass);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+  }
+  .card:hover{transform:translateY(-8px) rotate(-0.6deg);background:rgba(243,240,255,0.09);}
+
+  .tag{
+    position:absolute;top:22px;right:22px;
+    font-family:'JetBrains Mono';
+    font-size:11px;letter-spacing:0.05em;text-transform:uppercase;
+    background:var(--lime);
+    color:#14121A;
+    padding:5px 12px;
+    border-radius:100px;
+    transform:rotate(4deg);
+    font-weight:500;
+  }
+  .card-num{
+    font-family:'JetBrains Mono';
+    font-size:12px;color:var(--muted);margin-bottom:auto;
+  }
+  .card h3{
+    font-family:'Fraunces',serif;
+    font-size:30px;font-weight:500;
+    margin-bottom:8px;
+  }
+  .card p{color:var(--muted);font-size:14px;line-height:1.5;}
+
+  /* ABOUT */
+  .about-grid{
+    display:grid;grid-template-columns:1fr 1.3fr;gap:70px;
+    align-items:start;
+  }
+  .about-portrait{
+    aspect-ratio:4/5;
+    border-radius:18px;
+    background:var(--glass);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border:1px solid var(--line);
+    position:relative;
+    overflow:hidden;
+  }
+  .about-portrait::after{
+    content:'MO';
+    position:absolute;bottom:24px;left:24px;
+    font-family:'Fraunces',serif;font-style:italic;
+    font-size:20px;color:var(--ink);opacity:.6;
+  }
+  .quote{
+    font-family:'Fraunces',serif;
+    font-style:italic;
+    font-size:clamp(24px,2.6vw,34px);
+    line-height:1.35;
+    margin-bottom:30px;
+  }
+  .quote .accent{color:var(--lime);font-style:normal;}
+  .about-body{color:var(--muted);font-size:16px;line-height:1.7;max-width:520px;}
+  .about-body + .about-body{margin-top:16px;}
+
+  .stats{display:flex;gap:50px;margin-top:44px;}
+  .stat b{font-family:'Fraunces',serif;font-size:34px;display:block;color:var(--ink);}
+  .stat span{font-size:13px;color:var(--muted);}
+
+  /* CONTACT */
+  .contact{
+    text-align:center;
+    padding:150px 0 90px;
+  }
+  .contact h2{
+    font-family:'Fraunces',serif;
+    font-style:italic;font-weight:400;
+    font-size:clamp(40px,7vw,84px);
+    line-height:1.02;
+  }
+  .contact a.email{
+    display:inline-block;margin-top:30px;
+    font-family:'JetBrains Mono';
+    font-size:clamp(16px,2.4vw,22px);
+    border-bottom:2px solid var(--lime);
+    padding-bottom:4px;
+    color:var(--lime);
+    transition:opacity .2s;
+  }
+  .contact a.email:hover{opacity:0.7;}
+
+  footer{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:30px 0 50px;
+    border-top:1px solid var(--line);
+    font-size:13px;color:var(--muted);
+    flex-wrap:wrap;gap:16px;
+  }
+  footer .socials{display:flex;gap:20px;}
+  footer .socials a:hover{color:var(--ink);}
+
+  @media (max-width:760px){
+    .grid{grid-template-columns:1fr;}
+    .about-grid{grid-template-columns:1fr;}
+    .nav-links{display:none;}
+    .stats{gap:30px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .marquee-track{animation:none;}
+    html{scroll-behavior:auto;}
+    .hero-eyebrow::before{animation:none;}
+  }
+
+  a:focus-visible,button:focus-visible{outline:2px solid var(--lime);outline-offset:3px;}
+</style>
+</head>
+<body>
+
+<div class="bg-3d" id="bg3d" aria-hidden="true"></div>
+
+<nav>
+  <div class="nav-mark">MAYA OKONKWO</div>
+  <div class="nav-links">
+    <a href="#work">Work</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <div class="hero-content">
+    <div class="hero-eyebrow">Available for freelance — Q3 2026</div>
+    <h1>Visual design,<br><span>made with intent.</span></h1>
+    <p class="hero-sub">I'm Maya — a brand and digital designer based in Lagos. I help founders and studios turn <b>rough ideas into identities</b> people remember.</p>
+    <a href="#work" class="hero-cta">See selected work ↓</a>
+  </div>
+</header>
+
+<div class="marquee">
+  <div class="marquee-track">
+    <span>Brand identity</span>
+    <span>Art direction</span>
+    <span>Editorial design</span>
+    <span>Packaging</span>
+    <span>Motion</span>
+    <span>Type design</span>
+    <span>Brand identity</span>
+    <span>Art direction</span>
+    <span>Editorial design</span>
+    <span>Packaging</span>
+    <span>Motion</span>
+    <span>Type design</span>
+  </div>
+</div>
+
+<section class="section wrap" id="work">
+  <div class="section-label">Selected work</div>
+  <h2 class="section-title">Four projects, four different problems to solve.</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="tag">Branding</span>
+      <div class="card-num">01</div>
+      <h3>Kori Coffee</h3>
+      <p>Full identity and packaging system for a specialty roaster launching in three cities.</p>
+    </div>
+    <div class="card">
+      <span class="tag">Editorial</span>
+      <div class="card-num">02</div>
+      <h3>Field Notes Mag</h3>
+      <p>Art direction and layout system for an independent quarterly on West African design.</p>
+    </div>
+    <div class="card">
+      <span class="tag">Product</span>
+      <div class="card-num">03</div>
+      <h3>Nala Health</h3>
+      <p>Design system and onboarding flow for a maternal health app used by 40k+ people.</p>
+    </div>
+    <div class="card">
+      <span class="tag">Motion</span>
+      <div class="card-num">04</div>
+      <h3>Sable Records</h3>
+      <p>Animated visual identity and cover art series for an independent record label.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap" id="about">
+  <div class="section-label">About</div>
+  <div class="about-grid">
+    <div class="about-portrait"></div>
+    <div>
+      <p class="quote">"Good design disappears. What's left is <span class="accent">the feeling</span> people can't quite explain."</p>
+      <p class="about-body">I started out sketching band posters in university and never really stopped treating design like a form of storytelling. Ten years later, most of my work still starts with a pencil, not a screen.</p>
+      <p class="about-body">These days I split my time between brand identity work and longer-term design systems — the kind of projects where the first sketch and the shipped product look nothing alike, in the best way.</p>
+      <div class="stats">
+        <div class="stat"><b>10+</b><span>Years practicing</span></div>
+        <div class="stat"><b>60</b><span>Projects shipped</span></div>
+        <div class="stat"><b>12</b><span>Countries worked with</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="contact wrap" id="contact">
+  <h2>Got a project<br>in mind?</h2>
+  <a class="email" href="mailto:hello@mayaokonkwo.com">hello@mayaokonkwo.com</a>
+</section>
+
+<footer class="wrap">
+  <div>© 2026 Maya Okonkwo. Built with care.</div>
+  <div class="socials">
+    <a href="#">Instagram</a>
+    <a href="#">Are.na</a>
+    <a href="#">LinkedIn</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  if(typeof THREE === 'undefined') return;
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var mouseX = 0, mouseY = 0;
+  window.addEventListener('mousemove', function(e){
+    mouseX = (e.clientX / window.innerWidth) - 0.5;
+    mouseY = (e.clientY / window.innerHeight) - 0.5;
+  }, { passive:true });
+
+  var mount = document.getElementById('bg3d');
+  if(!mount) return;
+
+  var w = mount.clientWidth || window.innerWidth, h = mount.clientHeight || window.innerHeight;
+  var renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(w, h);
+  mount.appendChild(renderer.domElement);
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(42, w/h, 0.1, 100);
+  camera.position.set(0, 0, 11);
+
+  scene.add(new THREE.AmbientLight(0x2a2440, 1.15));
+  var keyLight = new THREE.PointLight(0xD4FF4F, 1.5, 40); keyLight.position.set(5, 4, 7); scene.add(keyLight);
+  var rimLight = new THREE.PointLight(0xFF3B81, 1.6, 40); rimLight.position.set(-5, -3, -4); scene.add(rimLight);
+
+  var palette = [[0.83,1,0.31],[1,0.23,0.51],[1,1,1]];
+
+  /* CENTER SHAPE: large glittering pentagon-faced sphere (dodecahedron) */
+  var group = new THREE.Group();
+
+  var RADIUS = 3.1;
+  var coreGeo = new THREE.DodecahedronGeometry(RADIUS, 0);
+  var coreMat = new THREE.MeshStandardMaterial({
+    color: 0x0B0912, metalness: 0.85, roughness: 0.2,
+    emissive: 0x1a1428, emissiveIntensity: 0.5,
+    flatShading: true, transparent: true, opacity: 0.92
+  });
+  var core = new THREE.Mesh(coreGeo, coreMat);
+  group.add(core);
+
+  var edgeGeo = new THREE.EdgesGeometry(coreGeo);
+  var edgeMat = new THREE.LineBasicMaterial({ color: 0xD4FF4F, transparent: true, opacity: 0.4 });
+  var edges = new THREE.LineSegments(edgeGeo, edgeMat);
+  group.add(edges);
+
+  var surfCount = 420;
+  var surfPos = new Float32Array(surfCount*3);
+  var surfCol = new Float32Array(surfCount*3);
+  for(var i=0;i<surfCount;i++){
+    var u = Math.random(), v = Math.random();
+    var theta = 2*Math.PI*u, phi = Math.acos(2*v-1);
+    var rad = RADIUS * (1.0 + Math.random()*0.06);
+    surfPos[i*3]   = rad * Math.sin(phi)*Math.cos(theta);
+    surfPos[i*3+1] = rad * Math.sin(phi)*Math.sin(theta);
+    surfPos[i*3+2] = rad * Math.cos(phi);
+    var c = palette[(Math.random()*palette.length)|0];
+    surfCol[i*3]=c[0]; surfCol[i*3+1]=c[1]; surfCol[i*3+2]=c[2];
+  }
+  var surfGeo = new THREE.BufferGeometry();
+  surfGeo.setAttribute('position', new THREE.BufferAttribute(surfPos,3));
+  surfGeo.setAttribute('color', new THREE.BufferAttribute(surfCol,3));
+  var surfMat = new THREE.PointsMaterial({ size:0.075, vertexColors:true, transparent:true, opacity:0.95, blending:THREE.AdditiveBlending, depthWrite:false });
+  group.add(new THREE.Points(surfGeo, surfMat));
+
+  scene.add(group);
+
+  /* falling glitter dust across the whole screen */
+  var fallCount = 260;
+  var fallPos = new Float32Array(fallCount*3);
+  var fallCol = new Float32Array(fallCount*3);
+  var fallSpeed = new Float32Array(fallCount);
+  var SPAN_Y = 12, SPAN_X = 9, SPAN_Z = 5;
+  function resetFall(idx, randomHeight){
+    fallPos[idx*3]   = (Math.random()-0.5) * SPAN_X;
+    fallPos[idx*3+1] = randomHeight ? (Math.random()*SPAN_Y*2 - SPAN_Y) : SPAN_Y + Math.random()*2;
+    fallPos[idx*3+2] = (Math.random()-0.5) * SPAN_Z;
+    fallSpeed[idx] = 0.015 + Math.random()*0.04;
+    var c = palette[(Math.random()*palette.length)|0];
+    fallCol[idx*3]=c[0]; fallCol[idx*3+1]=c[1]; fallCol[idx*3+2]=c[2];
+  }
+  for(var j=0;j<fallCount;j++) resetFall(j, true);
+  var fallGeo = new THREE.BufferGeometry();
+  fallGeo.setAttribute('position', new THREE.BufferAttribute(fallPos,3));
+  fallGeo.setAttribute('color', new THREE.BufferAttribute(fallCol,3));
+  var fallMat = new THREE.PointsMaterial({ size:0.045, vertexColors:true, transparent:true, opacity:0.8, blending:THREE.AdditiveBlending, depthWrite:false });
+  var fallPoints = new THREE.Points(fallGeo, fallMat);
+  scene.add(fallPoints);
+
+  var rx = 0, ry = 0;
+
+  function tick(){
+    if(!reduceMotion){
+      group.rotation.y += 0.0026;
+      group.rotation.x += 0.0009;
+      edges.rotation.copy(core.rotation);
+
+      for(var k=0;k<fallCount;k++){
+        fallPos[k*3+1] -= fallSpeed[k];
+        if(fallPos[k*3+1] < -SPAN_Y){ resetFall(k, false); }
+      }
+      fallGeo.attributes.position.needsUpdate = true;
+    }
+    rx += (mouseY*0.35 - rx)*0.03;
+    ry += (mouseX*0.35 - ry)*0.03;
+    group.rotation.x += rx*0.01;
+    group.rotation.y += ry*0.01;
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(tick);
+  }
+  tick();
+
+  function onResize(){
+    var w2 = mount.clientWidth || window.innerWidth, h2 = mount.clientHeight || window.innerHeight;
+    camera.aspect = w2/h2;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w2, h2);
+  }
+  window.addEventListener('resize', onResize);
+})();
+</script>
+</body>
+</html>
